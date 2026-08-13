@@ -22,11 +22,14 @@ jobs:
       -
         name: Setup Docker Buildx
         run: |
-          # Build docker buildx from source
-          export DOCKER_BUILDKIT=1
-          docker build --platform=local -o . https://github.com/docker/buildx
+          # Install pinned prebuilt buildx. Building from source via git
+          # context is unreliable on runners: git:// is blocked (connection
+          # timeout) and https git-context fetches can return corrupt trees
+          # ("dockerfile line greater than max allowed size").
           mkdir -p ~/.docker/cli-plugins
-          mv buildx ~/.docker/cli-plugins/docker-buildx
+          curl -sSL -o ~/.docker/cli-plugins/docker-buildx \
+            https://github.com/docker/buildx/releases/download/v0.36.1/buildx-v0.36.1.linux-amd64
+          chmod +x ~/.docker/cli-plugins/docker-buildx
 
           # Docker version information
           echo "DOCKER VERSION:"
