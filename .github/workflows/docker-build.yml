@@ -51,6 +51,14 @@ jobs:
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           CR_TOKEN: ${{ secrets.CR_TOKEN }}
         run: |
+          # This fork has no Docker Hub / GHCR tokens configured, so the
+          # publish cannot authenticate (docker login on a non-TTY fails).
+          # Skip with a clear message; configure DOCKER_TOKEN / CR_TOKEN
+          # (and the target USERNAME) to enable publishing.
+          if [ -z "$DOCKER_TOKEN" ] && [ -z "$CR_TOKEN" ]; then
+            echo "DOCKER_TOKEN / CR_TOKEN not configured — skipping publish."
+            exit 0
+          fi
           # Login
           echo $DOCKER_TOKEN | docker login -u "$USERNAME" --password-stdin
 
