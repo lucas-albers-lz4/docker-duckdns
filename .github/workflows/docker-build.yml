@@ -24,7 +24,7 @@ jobs:
         run: |
           # Build docker buildx from source
           export DOCKER_BUILDKIT=1
-          docker build --platform=local -o . git://github.com/docker/buildx
+          docker build --platform=local -o . https://github.com/docker/buildx
           mkdir -p ~/.docker/cli-plugins
           mv buildx ~/.docker/cli-plugins/docker-buildx
 
@@ -41,6 +41,9 @@ jobs:
 
       -
         name: Build and Push
+        # Only publish from master — branch/PR pushes build (verifying CI)
+        # but must not overwrite Docker Hub / GHCR tags.
+        if: github.ref == 'refs/heads/master'
         env:
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           CR_TOKEN: ${{ secrets.CR_TOKEN }}
