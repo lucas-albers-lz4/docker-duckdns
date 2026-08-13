@@ -51,8 +51,18 @@ jobs:
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           CR_TOKEN: ${{ secrets.CR_TOKEN }}
         run: |
+          # This fork has no Docker Hub / GHCR tokens configured, so the
+          # publish cannot authenticate (docker login on a non-TTY fails).
+          # Skip with a clear message unless BOTH tokens are present — the
+          # step publishes to both registries, so a partial set would
+          # publish one and fail on the other. Configure DOCKER_TOKEN /
+          # CR_TOKEN (and the target USERNAME) to enable publishing.
+          if [ -z "$DOCKER_TOKEN" ] || [ -z "$CR_TOKEN" ]; then
+            echo "DOCKER_TOKEN / CR_TOKEN not both configured — skipping publish."
+            exit 0
+          fi
           # Login
-          echo $DOCKER_TOKEN | docker login -u "$USERNAME" --password-stdin
+          printf '%s' "$DOCKER_TOKEN" | docker login -u "$USERNAME" --password-stdin
 
           # Setup build parameters
           BUILD_PARAMS="--platform="$PLATFORMS" --build-arg VCS_REF=$(git rev-parse --short HEAD) --push"
@@ -66,7 +76,7 @@ jobs:
           docker buildx build -t "$USERNAME"/"$PROJECT":"$TAG" $BUILD_PARAMS .
 
           # Repeat with docker packages
-          echo $CR_TOKEN | docker login ghcr.io -u "$USERNAME" --password-stdin
+          printf '%s' "$CR_TOKEN" | docker login ghcr.io -u "$USERNAME" --password-stdin
 
           # Build image as tagged version
           TAG=$(date +%y.%m)
